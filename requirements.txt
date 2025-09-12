@@ -1,0 +1,12 @@
+python-dotenv
+pandas
+numpy
+scikit-learn
+scipy
+dill
+pyaml
+fastapi
+uvicorn
+python-multipart
+
+#-e .
