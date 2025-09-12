@@ -8,5 +8,5 @@ pyaml
 fastapi
 uvicorn
 python-multipart
-
+mlflow
 #-e .

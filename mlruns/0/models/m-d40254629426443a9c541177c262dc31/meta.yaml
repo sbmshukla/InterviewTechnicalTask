@@ -1,0 +1,10 @@
+artifact_location: file:///home/sbmshukla/Projects/2068-SHUBHAM-SHUKLA-II/mlruns/0/models/m-d40254629426443a9c541177c262dc31/artifacts
+creation_timestamp: 1757656706139
+experiment_id: '0'
+last_updated_timestamp: 1757656708959
+model_id: m-d40254629426443a9c541177c262dc31
+model_type: null
+name: model
+source_run_id: a4f6137b9d7d434dafd04dbe1de12304
+status: 2
+status_message: null
