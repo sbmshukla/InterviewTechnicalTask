@@ -1,49 +1,72 @@
+import sys
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
+from starlette.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
+from uvicorn import run as app_run
+
+from phishingdetection.pipeline.training_pipeline import TrainingPipeline
+from phishingdetection.pipeline.prediction_pipeline import PredictionPipeline
 from phishingdetection.exception.exception import CustomException
 from phishingdetection.logging.logger import logging
-from phishingdetection.components.data_ingestion import DataIngestion
-from phishingdetection.components.data_validation import DataValidation
-from phishingdetection.components.data_transformation import DataTransformation
-from phishingdetection.components.model_trainer import ModelTrainer
-from phishingdetection.entity.config_entity import (
-    TrainingPipelineConfig, 
-    DataIngestionConfig,
-    DataValidationConfig,
-    DataTransformationConfig,
-    ModelTrainerConfig)
-from phishingdetection.entity.artifact_entity import (
-    DataIngestionArtifacts, 
-    DataValidationArtifacts, 
-    DataTransformationArtifacts,
-    ModelTrainerArtifact
-    )
-import sys
-
-if __name__=="__main__":
-    print("App Started")
-    trainingPipelineConfig = TrainingPipelineConfig()
-
-    dataIngestionConfig = DataIngestionConfig(training_pipeline_config=trainingPipelineConfig)
-    dataIngestion = DataIngestion(data_ingestion_config=dataIngestionConfig)
-    dataingestionartifact : DataIngestionArtifacts = dataIngestion.initiate_data_ingestion()
-
-    logging.info(f"Data Ingestion Status: {True if dataingestionartifact.trained_file_path else False}")
-
-    dataValidationConfig = DataValidationConfig(training_pipeline_config=trainingPipelineConfig)
-    dataValidation = DataValidation(data_ingestion_artifact=dataingestionartifact, data_validation_config=dataValidationConfig)
-    data_validation_artifacts: DataValidationArtifacts = dataValidation.initiate_data_validation()
-    
-    logging.info(f"Data Validation Status: {data_validation_artifacts.validation_satus}")
-
-    dataTransformationConfig = DataTransformationConfig(training_pipeline_config=trainingPipelineConfig)
-    dataTransformation = DataTransformation(data_validation_artifacts=data_validation_artifacts, data_transformation_config=dataTransformationConfig)
-    dataclass_transform_artifacts: DataTransformationArtifacts = dataTransformation.intiate_data_transformation()
-    
-    logging.info(f"Data Transformation Status: {True if dataclass_transform_artifacts.transformed_object_file_path else False}")
-
-    modelTrainerConfig = ModelTrainerConfig(training_pipeline_config=trainingPipelineConfig)
-    modelTrainer = ModelTrainer(model_trainer_config=modelTrainerConfig, data_transformation_artifacts=dataclass_transform_artifacts)
-    model_trainer_artifact:ModelTrainerArtifact = modelTrainer.initiate_model_trainer()
-
-    logging.info(f"Model Training Status: {True if model_trainer_artifact.trained_model_file_path else False}")
 
 
+# Initialize FastAPI app
+app = FastAPI()
+
+# CORS configuration
+origins = ["*"]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Template configuration (in case you use HTML rendering later)
+templates = Jinja2Templates(directory="./templates")
+
+
+# Redirect root to Swagger docs
+@app.get("/", tags=["authentication"])
+async def index():
+    return RedirectResponse(url="/docs")
+
+
+# Training route
+@app.get("/train")
+async def train_route():
+    try:
+        train_pipeline = TrainingPipeline()
+        train_pipeline.run_pipeline()
+        return Response(
+            content="Training has been successfully completed", media_type="text/plain"
+        )
+    except Exception as e:
+        raise CustomException(e, sys)
+
+
+# Prediction route
+@app.get("/predict")
+async def predict_route(url: str):
+    try:
+        prediction_pipeline = PredictionPipeline()
+        prediction_result = prediction_pipeline.predict(url)[0]
+
+        logging.info("✅ Site Is Safe" if prediction_result == 1 else "⚠️ Site Is Unsafe")
+
+        return Response(
+            content="✅ Site Is Safe" if prediction_result == 1 else "⚠️ Site Is Unsafe",
+            media_type="text/plain",
+        )
+
+    except Exception as e:
+        raise CustomException(e, sys)
+
+
+# Run the app
+if __name__ == "__main__":
+
+    app_run(app, host="0.0.0.0", port=8080)

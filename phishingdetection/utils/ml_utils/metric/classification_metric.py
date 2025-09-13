@@ -28,4 +28,4 @@ def get_classification_score(y_true, y_pred) -> ClassificationMetricArtifact:
 
     except Exception as e:
         logging.error(f"Error while calculating classification metrics: {e}")
-        raise NetworkSecurityException(e, sys) from e
+        raise CustomException(e, sys) from e

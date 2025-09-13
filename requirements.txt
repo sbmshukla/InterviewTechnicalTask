@@ -9,4 +9,6 @@ fastapi
 uvicorn
 python-multipart
 mlflow
-#-e .
+python-whois
+beautifulsoup4
+-e .
